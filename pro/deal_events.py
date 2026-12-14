@@ -4,15 +4,14 @@ Deal events pipeline helper.
 Provides an idempotent log_event() for the deal_events funnel table
 (sent, viewed, pursued, closed).
 """
-import os
 import psycopg2
 import psycopg2.extras
 
-DB_DSN = os.getenv("DATABASE_URL")
+from proptoit.db import get_conn
 
 
 def _get_conn() -> psycopg2.extensions.connection:
-    return psycopg2.connect(DB_DSN)
+    return get_conn()
 
 
 def log_event(user_id: str, parcel_id: str, county_id: str, event_type: str) -> None:

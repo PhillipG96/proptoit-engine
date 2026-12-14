@@ -28,16 +28,7 @@ load_dotenv()
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root
 
-def db_dsn() -> str:
-    """Resolve the target DSN at call time — no hardcoded default.
-
-    The operator must be explicit: export DATABASE_URL (e.g. from the repo
-    .env) before running. Fails loudly rather than guessing a target.
-    """
-    dsn = os.getenv("DATABASE_URL")
-    if not dsn:
-        raise SystemExit("DATABASE_URL environment variable is required (export it before running)")
-    return dsn
+from proptoit.db import db_dsn  # the seam — one DSN rule, repo-wide
 
 BASE_URL = "https://www.hamiltontn.gov/Clerkmasterforms/taxsale/{year}TaxSale/DELINQUENT%20TAX%20SALE%20LIST%20{year}.pdf"
 

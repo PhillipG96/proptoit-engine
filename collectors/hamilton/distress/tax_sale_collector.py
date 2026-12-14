@@ -35,11 +35,7 @@ PDF_URL = "https://www.hamiltontn.gov/Clerkmasterforms/taxsale/{year}TaxSale/DEL
 
 # DB connection — resolved at call time from DATABASE_URL (no hardcoded DSN;
 # the operator must be explicit; ADR 0004 decommissions the old prod port).
-def db_dsn() -> str:
-    dsn = os.getenv("DATABASE_URL")
-    if not dsn:
-        raise SystemExit("DATABASE_URL environment variable is required (export it before running)")
-    return dsn
+from proptoit.db import db_dsn  # the seam — one DSN rule, repo-wide
 
 
 def download_pdf(url: str) -> bytes:

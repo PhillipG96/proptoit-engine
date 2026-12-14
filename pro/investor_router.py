@@ -33,12 +33,13 @@ from api.sanitize import (
 
 router = APIRouter(prefix="/investors", tags=["investors"])
 
-DB_DSN = os.getenv("DATABASE_URL")
 JWT_SECRET = os.getenv("JWT_SECRET", "")
+
+from proptoit.db import get_conn
 
 
 def _get_conn() -> psycopg2.extensions.connection:
-    return psycopg2.connect(DB_DSN)
+    return get_conn()
 
 
 def _require_investor_access(request: Request, investor_id: str) -> None:

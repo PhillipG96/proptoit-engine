@@ -20,7 +20,9 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
+
+from proptoit import db as proptoit_db
 from urllib.parse import urljoin
 
 logger = logging.getLogger("proptoit.recorder")
@@ -31,10 +33,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 RECEIVER_URL = os.environ.get(
     "RECEIVER_URL", "http://127.0.0.1:8765"  # G11 receiver
 )
-DB_DSN = os.environ.get(
-    "DB_DSN",
-    os.getenv("DATABASE_URL"),
-)
+
 
 # ─── Data Mapping ──────────────────────────────────────────────────────────
 
@@ -74,8 +73,8 @@ SOURCES = {
 class RecorderInvestigator:
     """Ingests and processes Hamilton County recorder data."""
 
-    def __init__(self, db_dsn: str = DB_DSN) -> None:
-        self.dsn = db_dsn
+    def __init__(self, db_dsn: Optional[str] = None) -> None:
+        self.dsn = db_dsn or proptoit_db.db_dsn()
         self.source_map = {}
 
     def get_unique_id(self, parcel_id: str) -> str:

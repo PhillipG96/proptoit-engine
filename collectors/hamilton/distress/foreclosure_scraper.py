@@ -34,16 +34,7 @@ from playwright.async_api import async_playwright, Page, TimeoutError as Playwri
 from dotenv import load_dotenv
 load_dotenv()
 
-def db_dsn() -> str:
-    """Resolve the target DSN at call time — no hardcoded default.
-
-    The operator must be explicit: export DATABASE_URL (e.g. from the repo
-    .env) before running. Fails loudly rather than guessing a target.
-    """
-    dsn = os.getenv("DATABASE_URL")
-    if not dsn:
-        raise SystemExit("DATABASE_URL environment variable is required (export it before running)")
-    return dsn
+from proptoit.db import db_dsn  # the seam — one DSN rule, repo-wide
 
 log = logging.getLogger(__name__)
 

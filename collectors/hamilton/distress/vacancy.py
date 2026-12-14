@@ -29,16 +29,7 @@ from collectors.base import normalize_record
 from dotenv import load_dotenv
 load_dotenv()
 
-def db_dsn() -> str:
-    """Resolve the target DSN at call time — no hardcoded default.
-
-    The operator must be explicit: export DATABASE_URL (e.g. from the repo
-    .env) before running. Fails loudly rather than guessing a target.
-    """
-    dsn = os.getenv("DATABASE_URL")
-    if not dsn:
-        raise SystemExit("DATABASE_URL environment variable is required (export it before running)")
-    return dsn
+from proptoit.db import db_dsn  # the seam — one DSN rule, repo-wide
 
 # Scoring thresholds
 LOW_VALUE_THRESHOLD = 30000  # assessed_value < 30K → +2
@@ -176,8 +167,7 @@ def write_signals(conn, records, dry_run=False):
                     INSERT INTO distress_signals
                         (property_id, signal_type, detected_at, source, severity, confidence, metadata)
                     VALUES (
-                        (SELECT id FROM properties WHERE parcel_id = %(parcel_id)s
-                         AND county_id = 'hamilton' LIMIT 1),
+                        (SELECT id FROM properties WHERE parcel_id = %(parcel_id)s AND county_id = 'hamilton' LIMIT 1),
                         %(signal_type)s, NOW(), %(source)s,
                         %(severity)s, %(confidence)s, %(metadata)s::jsonb
                     )

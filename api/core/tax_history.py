@@ -16,6 +16,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+from proptoit import db as proptoit_db
+
 logger = logging.getLogger("proptoit.tax_history")
 
 # ─── Configuration ─────────────────────────────────────────────────────────
@@ -24,10 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent
 TAX_SOURCE_URL = os.environ.get(
     "TAX_SOURCE_URL", "https://www.hamiltoncountytn.gov/records/assessor"
 )
-DB_DSN = os.environ.get(
-    "DB_DSN",
-    os.getenv("DATABASE_URL"),
-)
+
 
 # Tax year extraction patterns
 TAX_YEAR_PATTERN = re.compile(r"(?:FY|Tax Year|Year)\s*(\d{4})")
@@ -82,8 +81,8 @@ def normalize_assessment(value: str) -> Optional[float]:
 class TaxHistoryParser:
     """Parses and ingests Hamilton County tax history records."""
 
-    def __init__(self, db_dsn: str = DB_DSN) -> None:
-        self.dsn = db_dsn
+    def __init__(self, db_dsn: Optional[str] = None) -> None:
+        self.dsn = db_dsn or proptoit_db.db_dsn()
         self.delinquency_patterns = [re.compile(p, re.IGNORECASE) for p in DELINQUENT_PATTERNS]
 
     def extract_tax_year(self, raw_text: str) -> Optional[int]:
