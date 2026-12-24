@@ -12,10 +12,13 @@ Subcommands
     index       Reindex properties into Meilisearch via the real indexer
                 (collectors/index_to_meili.py). DSN/Meili config is env-driven:
                 explicit flag > environment > .env-derived sample stack.
-    serve-mcp   Run the MCP server over stdio (api/mcp_server.py). This is the
-                command a Claude Desktop / Claude Code config block points at::
+    serve-mcp   Run the MCP server (api/mcp_server.py) over stdio, which is what
+                a Claude Desktop / Claude Code config block points at::
                     {"mcpServers": {"proptoit": {"command": "proptoit",
                                                  "args": ["serve-mcp"]}}}
+                With --http it serves Streamable HTTP on /mcp instead, so remote
+                clients (claude.ai / ChatGPT custom connectors) can reach it
+                over a public HTTPS endpoint.
     triage      [Pro] Batch-load a Hamilton County assessor bulk CSV into
                 skip-trace results (pro/triage). License-gated, fail-closed;
                 DRY RUN by default — pass --commit to write.
@@ -125,7 +128,7 @@ def cmd_index(args: argparse.Namespace) -> int:
 # serve-mcp
 # ---------------------------------------------------------------------------
 
-def cmd_serve_mcp(_args: argparse.Namespace) -> int:
+def cmd_serve_mcp(args: argparse.Namespace) -> int:
     root = _repo_root()
     # MCP clients pass a minimal env; make sure the server can reach the DB
     # before importing it. An operator-exported DATABASE_URL wins.
@@ -136,7 +139,30 @@ def cmd_serve_mcp(_args: argparse.Namespace) -> int:
     sys.path.insert(0, str(root))
     import api.mcp_server  # noqa: E402  (registers all tools; sets up api/ paths)
 
-    api.mcp_server.mcp.run()  # FastMCP default transport: stdio
+    if getattr(args, "http", False):
+        # Remote clients (Claude, ChatGPT) speak Streamable HTTP at /mcp —
+        # they cannot launch a local stdio process. Bind behind a tunnel.
+        from mcp.server.transport_security import TransportSecuritySettings
+
+        srv = api.mcp_server.mcp
+        srv.settings.host = args.host
+        srv.settings.port = args.port
+        srv.settings.transport_security = TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=[
+                f"localhost:{args.port}",
+                f"127.0.0.1:{args.port}",
+                *getattr(args, "allowed_host", []),
+            ],
+        )
+        # The HTTP endpoint is meant to be public; do not let anonymous
+        # callers write agent memory unless the operator opts in.
+        if not getattr(args, "allow_writes", False):
+            os.environ["PROPTOIT_HTTP_READONLY"] = "1"
+        srv.run(transport="streamable-http")
+    else:
+        srv = api.mcp_server.mcp
+        srv.run()  # FastMCP default transport: stdio
     return 0
 
 
@@ -202,7 +228,13 @@ def main(argv: list[str] | None = None) -> int:
     p_index.add_argument("--delete-first", action="store_true", help="drop the index before reindexing")
     p_index.add_argument("--database-url", help="override the target DSN (default: sample stack from .env)")
 
-    sub.add_parser("serve-mcp", help="run the MCP server over stdio (Claude Desktop entry point)")
+    p_serve = sub.add_parser("serve-mcp", help="run the MCP server (stdio by default; --http for remote clients)")
+    p_serve.add_argument("--http", action="store_true", help="serve Streamable HTTP on /mcp instead of stdio")
+    p_serve.add_argument("--host", default="127.0.0.1", help="HTTP bind address (default: 127.0.0.1)")
+    p_serve.add_argument("--port", type=int, default=8003, help="HTTP bind port (default: 8003)")
+    p_serve.add_argument("--allow-writes", action="store_true", help="keep save_agent_memory enabled over HTTP")
+    p_serve.add_argument("--allowed-host", action="append", default=[], metavar="HOST",
+                         help="extra public Host header to accept over HTTP (e.g. mcp.example.com; repeatable)")
 
     p_triage = sub.add_parser("triage", help="[Pro] load an assessor bulk CSV into skip-trace results (license-gated)")
     p_triage.add_argument("csv", help="path to the assessor bulk CSV")

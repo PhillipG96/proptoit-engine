@@ -15,6 +15,7 @@ MCP client config (e.g. Claude Desktop / Claude Code):
     }
 """
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -255,6 +256,11 @@ def save_agent_memory(
                     user_confirmed, stale, rejected, authoritative.
                     Default: inferred.
     """
+    if os.environ.get("PROPTOIT_HTTP_READONLY") == "1":
+        return json.dumps({
+            "status": "disabled",
+            "error": "save_agent_memory is disabled on the public HTTP endpoint",
+        }, indent=2)
     from knowledge_layer.memory import AgentMemory
     row_id = AgentMemory.save(parcel_id, content, confidence)
     return json.dumps({

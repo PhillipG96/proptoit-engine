@@ -42,6 +42,20 @@ Omit the `env` block entirely for the free tier. With Pro, ask:
 A real recorded session (unkeyed denial → offline license → scored leads) is in
 [docs/demo/demo.gif](docs/demo/demo.gif).
 
+### From a phone — Claude or ChatGPT (hosted demo)
+
+No install needed: the 250-parcel sample is served over Streamable HTTP at
+`https://mcp.proptoit.com/mcp` — read-only (`save_agent_memory` is off there).
+Add it as a custom connector and ask from the mobile app:
+
+- **Claude** — Customize → Connectors → Add custom connector → paste the URL → No sign-in.
+  [Prefilled add-connector link](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=PropToIt&connectorUrl=https%3A%2F%2Fmcp.proptoit.com%2Fmcp)
+- **ChatGPT** — Plugins → + → Add custom MCP server → same URL → No authentication
+  (custom MCP requires a plan/workspace that allows it).
+
+Self-host it with `proptoit serve-mcp --http --port 8003 --allowed-host mcp.example.com`
+behind any HTTPS tunnel; it speaks Streamable HTTP at `/mcp`.
+
 ## Free vs Pro
 
 19 of the 20 MCP tools are read-only — the exception is `save_agent_memory`,
